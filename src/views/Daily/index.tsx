@@ -41,8 +41,9 @@ const Daily = () => {
     const today = new Date().getDate(); // 获取当月的第几天（1-31）
 
     return (
-        <div className={'bg-[#13131aff] h-full  flex-col overflow-y-scroll'}>
-            <div className={'w-90% m-auto my-20px flex flex-col'}>
+        <div className={'bg-[#13131aff] h-full flex flex-col overflow-hidden'}>
+            {/* 头部固定，不参与滚动 */}
+            <div className={'w-90% m-auto my-20px flex flex-col shrink-0'}>
                 <div className={'flex items-center'}>
                     <i className={'iconfont1 text-100px text-[#fa3d49]'}>{dateIconMap[today]}</i>
                     <div className={'flex flex-col justify-center ml-10px'}>
@@ -55,7 +56,10 @@ const Daily = () => {
                     <Button size={"large"} className={'love-all-btn' }>喜欢全部</Button>
                 </div>
             </div>
-            <FSongList playList={playList} isLoading={isLoading}/>
+            {/* 列表区占满剩余高度，自己滚动 */}
+            <div className={'flex-1 min-h-0'}>
+                <FSongList playList={playList} isLoading={isLoading}/>
+            </div>
         </div>
     )
 }

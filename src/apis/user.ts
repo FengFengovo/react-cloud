@@ -1,10 +1,16 @@
 import request from "@/utils"
 
 //用户登录状态
+export interface UserProfile {
+  userId: number
+  nickname: string
+  avatarUrl: string
+  signature?: string
+}
 interface LoginInfo {
-  profile: object
+  profile: UserProfile | null
   data: {
-    profile: object
+    profile: UserProfile | null
   }
 }
 export const loginStatusAPI = (): Promise<LoginInfo> => {

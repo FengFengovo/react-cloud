@@ -7,7 +7,8 @@ import axios from "axios";
 let request= axios.create({
     baseURL:import.meta.env.VITE_BASE_URL,
     withCredentials:true,
-    timeout:3000
+    //弱网下 3s 过于严格，歌词/歌单等接口容易误超时
+    timeout:10000
 });
 //第二步 ，request示例添加axios响应与请求拦截器
 request.interceptors.request.use((config)=>{
@@ -21,6 +22,11 @@ request.interceptors.request.use((config)=>{
     } else {
         // 没有参数，添加 ?timestamp=
         config.url = `${url}?timestamp=${timestamp}`;
+    }
+    // 扫码登录后保存的 cookie 需要随请求带上，否则服务端无法识别登录态
+    const cookie = localStorage.getItem('cookie');
+    if (cookie) {
+        config.params = { ...(config.params || {}), cookie };
     }
     return config
 })

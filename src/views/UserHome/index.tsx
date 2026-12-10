@@ -32,8 +32,8 @@ export default function UserHome() {
   ]
 
   return (
-    <div className="h-full overflow-y-scroll w-100% m-auto pt-3 flex flex-col text-white">
-      <div className="h-200px flex w-90% m-auto mb-5 ">
+    <div className="h-full overflow-y-auto w-100% m-auto pt-3 flex flex-col text-white">
+      <div className="h-200px flex w-90% m-auto mb-5 shrink-0 ">
         <img
           className="h-full rounded-full"
           src={userInfo?.profile?.avatarUrl}
@@ -74,7 +74,7 @@ export default function UserHome() {
           </div>
         </div>
       </div>
-      <div className="h-full w-90% m-auto">
+      <div className="flex-1 min-h-0 w-90% m-auto">
         <Tabs defaultActiveKey="1" items={items} />
       </div>
     </div>

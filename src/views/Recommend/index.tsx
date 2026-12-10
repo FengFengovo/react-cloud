@@ -33,7 +33,7 @@ const Recommend = () => {
     getResource()
   }, [])
   return (
-    <div className={"flex m-auto overflow-y-auto h-full w=full bg-[#13131aff]"}>
+    <div className={"h-full w-full overflow-hidden bg-[#13131aff]"}>
       <Tabs className={"w-90% h-full m-auto"} items={items}></Tabs>
     </div>
   )

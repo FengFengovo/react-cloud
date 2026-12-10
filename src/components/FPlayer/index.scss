@@ -1,19 +1,42 @@
-.ant-slider-handle{
-  &::after{
-    width: 6px !important;
-    height: 6px !important;
-    position: relative;
-    top: -2px !important;
-    display: none;
-  }
-
-}
-.ant-slider{
+/**
+ * 播放进度条
+ *
+ * 配色说明（对齐应用主题）：
+ *   主色 #fa3d49 是 UnoCSS 里配置的 primary，红心、播放按钮都用它；
+ *   当前播放歌曲高亮用 #ff3d89。
+ *   原来那条 #8EC5FC -> #E0C3FC 的蓝紫渐变是外来的，和深色 + 红粉主题不搭，已替换为
+ *   #fa3d49 -> #ff3d89 的同色系渐变，既有层次又不会跳。
+ */
+.ant-slider {
   position: relative;
   top: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
-  height: 4px;
+  //父容器是 h-10px，撑满它才能让 4px 的滑轨在其中垂直居中
+  height: 10px !important;
+  display: flex;
+  align-items: center;
+  background: transparent !important;
+
+  //未播放部分：半透明白，在 #212121 上清晰但不抢眼
+  .ant-slider-rail {
+    height: 4px !important;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16) !important;
+  }
+
+  //已播放部分
+  .ant-slider-track {
+    height: 4px !important;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #fa3d49,
+      #ff3d89
+    ) !important;
+    transition: filter 0.2s ease;
+  }
+
   &:hover {
     .ant-slider-handle {
       opacity: 1 !important;
@@ -21,11 +44,41 @@
     }
 
     .ant-slider-track {
-      filter: brightness(1.1) !important;
+      filter: brightness(1.12) !important;
     }
   }
+
+  //antd 里 hover 区是一条加粗的透明热区，保持圆角以免露出直角
+  .ant-slider-step {
+    background: transparent !important;
+  }
 }
-.ant-slider-track{
-  background: linear-gradient(to right, #8EC5FC, #E0C3FC) !important;
-  height: 4px !important;
+
+//拖拽手柄：默认隐藏，hover/拖拽时出现
+.ant-slider-handle {
+  &::after {
+    width: 6px !important;
+    height: 6px !important;
+    position: relative;
+    top: -2px !important;
+    display: none;
+  }
+
+  //手柄本体做成带描边的小圆点，和白/粉滑轨都能区分开
+  &::before {
+    width: 10px !important;
+    height: 10px !important;
+    inset-block-start: 0 !important;
+    background: #fff !important;
+    box-shadow:
+      0 0 0 2px #fa3d49,
+      0 1px 4px rgba(0, 0, 0, 0.35) !important;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+}
+
+.ant-slider:hover .ant-slider-handle::before,
+.ant-slider:focus-within .ant-slider-handle::before {
+  opacity: 1;
 }

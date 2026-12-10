@@ -18,13 +18,32 @@ export const getLikeListAPI = (id: string): Promise<LikeList> => {
 }
 //获取音乐url
 interface MusicUrl {
+  code?: number
   data: {
     url: string
-  }
+    br?: number
+    level?: string
+  }[]
 }
-export const getMusicUrlAPI = (id: string): Promise<MusicUrl> => {
+/**
+ * 获取歌曲播放地址
+ *
+ * 优先用 /song/url/v1（可指定音质），但它带 stronger 的风控校验，
+ * 未登录或网络环境被判定有风险时会整体返回 code:-460，导致完全播不了。
+ * 因此 v1 拿不到可用 url 时，自动降级回兼容性更好的 /song/url。
+ */
+export const getMusicUrlAPI = async (id: string): Promise<MusicUrl> => {
+  try {
+    const res: MusicUrl = await request({
+      url: `/song/url/v1?id=${id}&level=exhigh`,
+    })
+    //v1 风控失败时 code 非 200，或 data 里没有真实地址，都视为不可用
+    if (res?.code === 200 && res.data?.[0]?.url) return res
+  } catch (e) {
+    console.warn("song/url/v1 失败，降级到 song/url:", e)
+  }
   return request({
-    url: `/song/url/v1?id=${id}&level=exhigh`,
+    url: `/song/url?id=${id}`,
   })
 }
 interface MusicInfo {
@@ -73,18 +92,22 @@ export const getRecentlyPlayedAPI = () => {
 //获取歌曲评论
 interface CommentList {
   data: {
-    comments: [
+    comments: {
       user: {
         nickname: string
         avatarUrl: string
         liked: boolean
-      },
-      commentId: string,
-      content: string,
-      timeStr: string,
-      likedCount: number,
-    ]
+        userId: number
+        vipRights?: any
+      }
+      commentId: string
+      content: string
+      timeStr: string
+      likedCount: number
+      liked: boolean
+    }[]
     cursor: string
+    more?: boolean
     liked: boolean
   }
 }

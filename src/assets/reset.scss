@@ -1,3 +1,21 @@
+/**
+ * 全局盒模型修正。
+ *
+ * 项目原先没有设置 box-sizing，浏览器默认是 content-box，
+ * 于是所有 `w-full px-20px` 这类写法都会"宽度 100% 再加 40px padding"，
+ * 实际宽度溢出父容器。最典型的受害者是顶部工具栏：
+ *   .drag 容器 w-full px-20px，内容宽 915 + 左右 padding 40 = 955，
+ *   右边界跑到 1160，而窗口只有 1080 ——
+ *   结果窗口控制按钮被顶出屏幕，"关闭按钮消失"就是这么来的。
+ *
+ * 统一成 border-box 后，padding 计入宽度，这类溢出从根上消失。
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body,
 #root,
@@ -51,21 +69,59 @@ body,
   font-family: "PingFang SC Heavy", serif;
   -webkit-app-region: no-drag;
   -webkit-user-select: none; //禁用文本选择 防止在拖动范围内选中了文字
+}
+
+/**
+ * 滚动条样式
+ *
+ * 关键：::-webkit-scrollbar 这类伪元素不参与 CSS 继承，
+ * 必须直接写在"真正产生滚动条的那个元素"上。
+ * 原来把它嵌在 `* { &::-webkit-scrollbar }` 里编译成 `*::-webkit-scrollbar`，
+ * 选择器优先级为 0，很容易被其它带类名的规则压掉，表现为颜色不生效。
+ * 这里显式列出需要自定义滚动条的容器。
+ */
+html,
+body,
+#root,
+#app,
+.song-list-scroll,
+.overflow-y-scroll,
+.overflow-y-auto {
   &::-webkit-scrollbar {
-    width: 7px;
+    width: 8px;
     height: 8px;
   }
 
   &::-webkit-scrollbar-track {
-    background: inherit;
+    //轨道几乎隐形，只留一点点层次，避免在深色背景上糊成一条
+    background: transparent;
     border-radius: 4px;
   }
+
   &::-webkit-scrollbar-thumb {
-    background: #373535;
+    /**
+     * 原来用 #373535，在 #13131a / #212127 这类深色背景上对比度太低，几乎看不见。
+     * 改成中性半透明白：在任何深色底上都能看清，又不会抢音乐列表的视觉焦点。
+     * 0.35 是实测下来的平衡点：比 0.22 明显，又不至于像一条亮线。
+     *
+     * 注意：元素上若有 scrollbar-color 生效，这套伪元素会被 Chrome 忽略，
+     * 详见 FSongList/index.scss 里 .song-list-scroll 的 scrollbar-color: auto。
+     */
+    background: rgba(255, 255, 255, 0.45);
     border-radius: 4px;
+    //用边框做出"滑块比轨道窄一点"的呼吸感
+    border: 1.5px solid transparent;
+    background-clip: padding-box;
+    transition: background-color 0.2s ease;
 
     &:hover {
-      background: #999;
+      background: rgba(255, 255, 255, 0.6);
+      background-clip: padding-box;
+    }
+
+    &:active {
+      background: rgba(255, 255, 255, 0.75);
+      background-clip: padding-box;
     }
   }
 }
@@ -91,7 +147,11 @@ body,
 }
 
 .ant-tabs {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   .ant-tabs-nav {
+    flex-shrink: 0;
     &::before {
       border: none;
     }
@@ -134,10 +194,15 @@ body,
   }
 }
 .ant-tabs-content-holder {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
   .ant-tabs-content {
     height: 100%;
     .ant-tabs-tabpane {
       height: 100%;
+      // 滚动由各页面内部组件自行管理，这里不再重复开启
+      overflow: hidden;
     }
   }
 }

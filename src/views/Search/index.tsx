@@ -6,12 +6,14 @@ const Search =()=>{
     const {playList,isLoading} = useGetList()
     //从路由参数中提取出关键字
     const key = searchParams.get('key');
-    // 只在有 key 的时候才调用 useGetList
     return (
-        <div className={'m-auto h-full overflow-y-auto '}>
-
-            <div className={'text-white w-90% m-auto pl-12px py-30px text-30px'}>“{key}”的相关搜索如下</div>
-            <div className={'h-full '}>
+        <div className={'h-full flex flex-col overflow-hidden'}>
+            {/* 标题固定，不参与滚动 */}
+            <div className={'text-white w-90% m-auto pl-12px py-30px text-30px shrink-0'}>
+                “{key}”的相关搜索如下
+            </div>
+            {/* 列表区占满剩余高度，自己滚动 */}
+            <div className={'flex-1 min-h-0'}>
                 <FSongList playList={playList} isLoading={isLoading}/>
             </div>
         </div>

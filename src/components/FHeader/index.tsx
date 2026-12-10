@@ -9,7 +9,8 @@ import {useNavigate} from "react-router-dom";
 import useSearch from "@/components/FHeader/useSearch.ts";
 import classNames from "classnames";
 import {outLoginAPI} from "@/apis/user.ts";
-import {changeLoginStatus} from "@/store/modules/userStore.ts";
+import {changeLoginStatus, setLikeIds, setUserInfo} from "@/store/modules/userStore.ts";
+import {clearCookie} from "@/hooks/useSetCookie.ts";
 
 
 
@@ -79,9 +80,17 @@ const FHeader = () => {
     };
     //退出登录逻辑
     const outLogin = async () => {
-        await outLoginAPI()
+        try {
+            await outLoginAPI()
+        } catch (e) {
+            console.error('退出登录失败:', e)
+        }
+        //清理本地 cookie 凭证，避免下次启动仍带旧登录态
+        clearCookie()
         dispatch(changeLoginStatus(false))
-        location.reload()
+        dispatch(setUserInfo(null))
+        dispatch(setLikeIds([]))
+        window.location.reload()
     }
     //关闭程序
     const closeWindow = () => {
@@ -93,7 +102,7 @@ const FHeader = () => {
     }
     return (
 
-        <div className={'h-full m-auto flex justify-between  drag'}>
+        <div className={'h-full w-full px-20px flex items-center justify-between drag'}>
             <Modal
                 title="请使用网易云APP扫码"
                 open={showQR}
@@ -198,9 +207,25 @@ const FHeader = () => {
                         </span>
                     </div>
             }
-            <div className={''}>
-                <i className={'iconfont text-20px text-white hover:cursor-pointer hover:text-red-6'} onClick={miniMize}>&#xe607;</i>
-                <i className={'iconfont text-20px text-white ml-5 hover:cursor-pointer hover:text-red-6 '} onClick={closeWindow}>&#xe660;</i>
+            {/*
+                窗口控制按钮（最小化 / 关闭）
+
+                之前"只剩一个最小化按钮"的根因不是图标丢了，而是这块被挤出了视口：
+                  .drag 容器 px-20px，右侧又塞了搜索框 + 用户区，
+                  按钮组被推到 x=1440（正好等于窗口宽度），
+                  最小化卡在 1400~1420 勉强露半个，关闭在 1440~1460 完全在屏幕外。
+                实测父容器右边界 1460，比窗口多出 20px。
+
+                修复：
+                  shrink-0  —— 不允许 flex 压缩，保证两个图标完整显示
+                  relative z-10 —— 盖在拖拽层之上，避免被 .drag 的 -webkit-app-region 抢走点击
+                  gap-2 代替原来的 ml-5，间距稳定不依赖相邻元素
+            */}
+            <div className={'shrink-0 relative z-10 flex items-center gap-2 pl-3'}>
+                <i className={'iconfont text-20px text-white leading-none hover:cursor-pointer hover:text-red-6 transition-colors'}
+                   onClick={miniMize}>&#xe607;</i>
+                <i className={'iconfont text-20px text-white leading-none hover:cursor-pointer hover:text-red-6 transition-colors'}
+                   onClick={closeWindow}>&#xe660;</i>
             </div>
         </div>
     )

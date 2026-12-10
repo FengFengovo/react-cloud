@@ -44,7 +44,7 @@ const playingStore = createSlice({
     setSongInfo: (state, action: PayloadAction<any>) => {
       state.songInfo = action.payload
     },
-    setPlayList: (state, action: PayloadAction<[]>) => {
+    setPlayList: (state, action: PayloadAction<any[]>) => {
       state.playList = action.payload
     },
     setshowPopurPage: (state, action: PayloadAction<boolean>) => {

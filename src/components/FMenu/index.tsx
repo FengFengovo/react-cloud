@@ -70,39 +70,43 @@ const FMenu = () => {
   useEffect(() => {
     const getUserPlayList = async () => {
       try {
-        if (userInfo?.userId) {
-          const res = await getUserPlayListAPI(userInfo.userId)
-          setUPlayList(res.playlist || [])
-        }
+        const res = await getUserPlayListAPI(userInfo.userId)
+        setUPlayList(res?.playlist || [])
       } catch (error) {
+        //网络抖动时保留原有歌单，避免左侧菜单瞬间清空
         console.error("获取歌单失败:", error)
-        setUPlayList([])
       }
     }
-
     if (userInfo?.userId) {
       getUserPlayList()
+    } else {
+      //未登录时清空歌单菜单
+      setUPlayList([])
     }
   }, [userInfo?.userId])
 
   return (
-    <div>
+    <div className="h-full flex flex-col overflow-hidden">
+      {/* 标题固定 */}
       <div
         className={
-          "h-60px text-25px text-white flex justify-center  line-height-85px font-['gete'] drag"
+          "h-60px shrink-0 text-25px text-white flex justify-center line-height-85px font-['gete'] drag"
         }
       >
         Music
       </div>
-      <Menu
-        selectedKeys={selectedKeys}
-        className={
-          "h-full bg-[#1d1d1f]/95 backdrop-blur-md border-r border-white/5"
-        }
-        onClick={itemClick}
-        mode="vertical"
-        items={getAllMenuItems()}
-      />
+      {/* 菜单占满剩余高度，歌单多时自己滚动 */}
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        <Menu
+          selectedKeys={selectedKeys}
+          className={
+            "bg-[#1d1d1f]/95 backdrop-blur-md border-r border-white/5"
+          }
+          onClick={itemClick}
+          mode="vertical"
+          items={getAllMenuItems()}
+        />
+      </div>
     </div>
   )
 }

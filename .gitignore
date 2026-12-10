@@ -13,6 +13,10 @@ release
 dist-ssr
 *.local
 
+# 本项目统一用 yarn 管理依赖，只认 yarn.lock。
+# npm 会另外生成 package-lock.json，两者共存容易导致不同人装出不同依赖树，统一忽略。
+package-lock.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

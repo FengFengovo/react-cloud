@@ -24,3 +24,117 @@
     transform: rotate(180deg) !important;
   }
 }
+
+/**
+ * 音量条
+ *
+ * 为什么单独写一套，而不是复用 FPlayer/index.scss 里的全局 .ant-slider 规则：
+ *   那条规则是为底部大进度条写的（10px 手柄、红色描边、滑轨 4px），
+ *   套到 100px 宽的窄音量条上比例严重失调，手柄像个小方块"锚点"。
+ *
+ * 重点在 ::before 的形状：
+ *   antd 原生手柄并不是一个真实圆点，而是由两层伪元素叠出来的：
+ *     ::before  —  承载边框/阴影的方块，原生带 border-radius: 50%
+ *     ::after   —  内层小白点
+ *   之前全局规则给 ::before 设了固定 10px 宽高，却没管圆角，
+ *   于是继承到 antd 的 border-radius 被覆盖成 0，渲染出来就是正方形。
+ *   这里把圆角显式写成 50%，手柄就是标准圆点。
+ */
+.volume-slider {
+  //高度跟图标视觉对齐，不要用进度条的 10px 撑高
+  height: 14px !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  background: transparent !important;
+  /**
+   * 不要用 padding-inline 给手柄留空间。
+   *
+   * antd 手柄的水平定位是 left: calc(value% * (100% - handleW) / 100)，
+   * 这里的 100% 取的是 padding-box 宽度；而 rail / track 是普通块级元素，
+   * 也被 padding 挤到同样的内容区里。两者本来一前一后刚好对齐，
+   * 一旦加 padding，计算基准就和 DOM 实际盒模型错位，
+   * 表现为音量 0 时圆点跑到滑轨左端之外（实测探出 4px）。
+   *
+   * 改成 padding: 0 + 手柄用负边距溢出，左右各留 5px（手柄半径），
+   * 基准完全一致，圆点中心正好压在滑轨起点/终点上。
+   */
+  padding: 0 !important;
+  margin-inline: 5px !important;
+
+  .ant-slider-rail {
+    height: 3px !important;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2) !important;
+  }
+
+  .ant-slider-track {
+    height: 3px !important;
+    border-radius: 999px;
+    //和主进度条同一套红粉渐变，保持一致
+    background: linear-gradient(to right, #fa3d49, #ff3d89) !important;
+    transition: filter 0.2s ease;
+  }
+
+  .ant-slider-step {
+    background: transparent !important;
+  }
+
+  .ant-slider-handle {
+    width: 10px !important;
+    height: 10px !important;
+    /**
+     * 纵向对齐（实测得出，别凭感觉改）：
+     *   容器高 14px，中心在 7px；
+     *   手柄高 10px，放在 top:0 时中心在 5px，比滑轨中线高 2px。
+     * 所以真值就是 top: 2px —— (14 - 10) / 2 = 2，正好让手柄中心落在 7px，
+     * 和 3px 滑轨的中线完全重合。
+     */
+    top: 2px !important;
+    inset-block-start: 2px !important;
+
+    //关键：圆形
+    &::before {
+      width: 10px !important;
+      height: 10px !important;
+      //圆角必须是 50%，否则就是方形"锚点"
+      border-radius: 50% !important;
+      //和进度条手柄区分：进度条是大圆点+红描边，音量条用纯白小圆点更轻
+      background: #fff !important;
+      box-shadow:
+        0 0 0 2px rgba(250, 61, 73, 0.55),
+        0 1px 3px rgba(0, 0, 0, 0.3) !important;
+      //居中：antd 手柄容器是 10px，伪元素 10px 需要归零偏移
+      inset-inline-start: 0 !important;
+      /**
+       * 纵向对齐：手柄容器默认 top:1px，
+       * 而滑轨在 14px 高的容器里垂直居中，两者中心差 1px。
+       * 这里把 top 归零，让圆点正好压在滑轨中线上。
+       */
+      inset-block-start: 0 !important;
+      top: 0 !important;
+    }
+
+    //原生那层内白点不要了，否则圆点上还会有个小白点
+    &::after {
+      display: none !important;
+    }
+  }
+
+  //平时隐藏，hover / 拖拽时出现，和进度条行为一致
+  .ant-slider-handle::before {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  &:hover,
+  &:focus-within {
+    .ant-slider-handle::before {
+      opacity: 1;
+    }
+
+    .ant-slider-track {
+      filter: brightness(1.15);
+    }
+  }
+}

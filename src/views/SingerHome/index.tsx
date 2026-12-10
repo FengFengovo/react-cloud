@@ -17,8 +17,9 @@ export default function SingerHome() {
     setFollowStatus(status)
   }
   return (
-    <div className="text-white h-full flex overflow-y-auto flex-col">
-      <div className="h-200px flex w-90% ml-auto my-5 ">
+    <div className="text-white h-full flex flex-col overflow-hidden">
+      {/* 歌手信息固定 */}
+      <div className="h-200px flex w-90% ml-auto my-5 shrink-0">
         <img
           className="w-200px h-200px object-cover rounded-full"
           src={singerInfo?.img1v1Url}
@@ -54,7 +55,10 @@ export default function SingerHome() {
           </div>
         </div>
       </div>
-      <FSongList playList={playList} isLoading={isLoading} />
+      {/* 列表区占满剩余高度，自己滚动 */}
+      <div className="flex-1 min-h-0 w-full">
+        <FSongList playList={playList} isLoading={isLoading} />
+      </div>
     </div>
   )
 }

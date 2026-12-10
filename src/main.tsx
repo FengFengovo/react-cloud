@@ -1,4 +1,3 @@
-
 import ReactDOM from 'react-dom/client'
 import '@/assets/reset.scss'
 import {RouterProvider} from "react-router-dom";
@@ -12,7 +11,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         </RouterProvider>
     </Provider>
 )
-// Use contextBridge
-window.ipcRenderer.on('main-process-message', (_event, message) => {
-  console.log(message)
-})
+// Use contextBridge（仅在 Electron 环境下存在，浏览器直接打开时为 undefined）
+if (window.ipcRenderer) {
+    window.ipcRenderer.on('main-process-message', (_event, message) => {
+        console.log(message)
+    })
+}

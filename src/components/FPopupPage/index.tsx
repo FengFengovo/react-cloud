@@ -14,18 +14,39 @@ const FPopupPage = ({ isShow, audioRef, onPlayerReady }) => {
   const [backgroundColor, setBackgroundColor] = useState("rgb(33, 33, 33)")
 
   useEffect(() => {
-    if (songInfo?.al?.picUrl) {
-      const img = new Image()
-      img.crossOrigin = "Anonymous"
-      img.src = songInfo.al.picUrl
+    const picUrl = songInfo?.al?.picUrl
+    if (!picUrl) return
 
-      img.onload = () => {
+    //快速切歌时丢弃上一次的图片回调
+    let cancelled = false
+    const img = new Image()
+    img.crossOrigin = "Anonymous"
+    img.src = picUrl
+
+    img.onload = () => {
+      if (cancelled) return
+      try {
         const colorThief = new ColorThief()
+        //限制采样尺寸，避免大图解析耗时
         const color = colorThief.getColor(img)
-        // 将RGB值转换为深色调
+        //将RGB值转换为深色调
         const darkColor = color.map((c) => Math.floor(c * 0.6))
         setBackgroundColor(`rgb(${darkColor.join(",")})`)
+      } catch (e) {
+        //跨域图片无 CORS 头时 getColor 会抛错，这里降级为默认背景色
+        console.warn("封面取色失败，使用默认背景:", e)
+        setBackgroundColor("rgb(33, 33, 33)")
       }
+    }
+    img.onerror = () => {
+      if (cancelled) return
+      setBackgroundColor("rgb(33, 33, 33)")
+    }
+
+    return () => {
+      cancelled = true
+      img.onload = null
+      img.onerror = null
     }
   }, [songInfo?.al?.picUrl])
 

@@ -1,3 +1,99 @@
+// 让 antd Spin 的高度约束能传递到内层，
+// 否则 .ant-spin-container 不继承高度，内部滚动容器 h-full 会失效
+.song-list-root {
+  .ant-spin-nested-loading,
+  .ant-spin-container {
+    height: 100%;
+    min-height: 0;
+  }
+  .ant-spin-container {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+// 虚拟列表的滚动根（由 components.body.wrapper 提供）
+.song-list-scroll {
+  /**
+   * rc-virtual-list 会在这个元素上写内联样式
+   *   style="max-height: 403px; overflow: hidden; overflow-anchor: none;"
+   * 内联优先级高于类选择器，普通声明会被它压掉，导致滚动条被 hidden 干掉、
+   * offsetWidth - clientWidth 恒为 0，「滚动条不明显」其实是根本没有滚动条。
+   * 这里必须用 !important 才能盖过内联样式。
+   *
+   * 同时保留 overflow-x: hidden：虚拟表格内部宽度由 transform 控制，
+   * 放开 x 会多出一条毫无意义的横向滚动条。
+   */
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+
+  /**
+   * 关键：必须把 scrollbar-color 重置掉，自定义滚动条才会生效。
+   *
+   * antd 给 `.ant-table-wrapper .ant-table` 设了
+   *   scrollbar-color: rgba(0,0,0,0.25) rgba(5,5,5,0.06);
+   * 按 CSS 规范，元素一旦有 scrollbar-color 生效，Chrome 就会
+   * 完全忽略 ::-webkit-scrollbar / -thumb / -track 系列伪元素。
+   *
+   * 本元素是 .ant-table 的子节点，继承到该属性后，
+   * 前面那一堆滚动条配色全部被浏览器丢弃，
+   * 实际渲染的是原生滚动条：深色背景 + rgba(0,0,0,.25) 滑块 = 完全看不见。
+   * 这正是"滚动条不明显"的最终根因。
+   */
+  scrollbar-color: auto;
+}
+
+/**
+ * 修复虚拟模式下文字不垂直居中。
+ *
+ * antd 开启 virtual 后会把 .ant-table-row 强制设为 display:flex
+ * （见 antd/es/table/style/virtual.js），表格原本靠
+ * display:table-cell + vertical-align:middle 实现的居中就失效了，
+ * 单元格内容和行高不再对齐，表现为文字偏上/偏下。
+ *
+ * 这里在 flex 下用 align-items 补回垂直居中，并让单元格自适应高度。
+ */
+.song-list-scroll {
+  .ant-table-row {
+    align-items: center;
+
+    > .ant-table-cell {
+      // 让单元格撑满行高，内容才能跟着垂直居中
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+
+      /**
+       * 关键：单元格必须完全透明，圆角和背景色统一交给 .ant-table-row 处理。
+       * antd 自带 `.ant-table-tbody > tr:hover > td { background: #fafafa }`，
+       * 但虚拟模式下结构是 div 而非 tr/td，上面那条选择器不生效，
+       * 于是 hover 时单元格会变成浅灰 (rgb(250,250,250))，
+       * 把行的深色圆角背景整块盖住 —— 这就是"hover 时圆角消失"的真正原因。
+       */
+      background: transparent !important;
+
+      // hover 时也不允许 antd 覆盖
+      &:hover,
+      .ant-table-row:hover > & {
+        background: transparent !important;
+      }
+    }
+  }
+
+  /**
+   * 序号列强制单行。
+   * 序号宽度会随歌单变长到三位、四位，靠列宽"刚好够"很容易折行，
+   * 这里直接用样式兜住，不依赖具体像素。
+   */
+  .ant-table-row > .ant-table-cell:first-child {
+    white-space: nowrap;
+
+    //等宽数字，避免 1 和 8 宽度不同导致序号左右跳动
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 .custom-table {
   // 基础样式
   .ant-table {
@@ -61,6 +157,14 @@
   border-radius: 10px !important;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
+
+  /**
+   * 圆角裁剪：
+   * 虚拟模式下背景色挂在 .ant-table-row 上，但 overflow 是 visible，
+   * 单元格的背景会溢出到圆角外面，视觉上就像圆角"丢掉了"。
+   * 这里让行自己做裁剪，圆角才能生效。
+   */
+  overflow: hidden;
 
   &:hover {
     background-color: #212127;

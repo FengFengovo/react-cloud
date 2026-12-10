@@ -1,7 +1,9 @@
 import {MutedOutlined, SoundOutlined} from "@ant-design/icons";
 import {Drawer, Slider} from "antd";
-import {memo, MutableRefObject, useCallback, useEffect, useMemo, useState} from "react";
+import classNames from "classnames";
+import {memo, MutableRefObject, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useAppSelector} from "@/store/hooks.ts";
+import usePlayingMusic from "@/hooks/usePlayingMusic.ts";
 import './index.scss';
 interface PlayListItemProps {
     item: {
@@ -36,32 +38,45 @@ const PlayListItem = memo(({item, isActive}:PlayListItemProps) => (
 const PlayerRight = memo(({audioRef}:PlayerRightProps) => {
     const [volume, setVolume] = useState(100);
     const [openDrawer, setOpenDrawer] = useState(false);
+    //记录静音前的音量，用于取消静音时恢复
+    const lastVolumeRef = useRef(100);
 
     const playList = useAppSelector(state => state.playing.playList);
     const currentSongId = useAppSelector(state => state.playing.songInfo?.id);
+    const { setCurrentId } = usePlayingMusic();
+
+    //点击播放列表项直接切歌
+    const handleSelectSong = useCallback((index: number) => {
+        if (!playList?.length) return;
+        setCurrentId(index, playList);
+    }, [playList, setCurrentId]);
 
     // 缓存事件处理函数
-    const handleVolumeChange = useCallback((value) => {
+    const handleVolumeChange = useCallback((value: number) => {
         if (audioRef.current) {
             audioRef.current.volume = value / 100;
-            if (audioRef.current.volume !== 0) {
-                localStorage.setItem("volume", String(audioRef.current.volume));
-            }
             setVolume(value);
+            if (value > 0) {
+                lastVolumeRef.current = value;
+                localStorage.setItem("volume", String(value / 100));
+            }
         }
     }, [audioRef]);
 
     const changeMuted = useCallback(() => {
-        if (audioRef.current.volume > 0) {
-            audioRef.current.volume = 0;
+        const audio = audioRef.current;
+        if (!audio) return;
+        if (audio.volume > 0) {
+            lastVolumeRef.current = volume > 0 ? volume : 100;
+            audio.volume = 0;
             setVolume(0);
         } else {
-            const storedVolume = localStorage.getItem("volume");
-            const volumeValue = parseFloat(storedVolume) * 100;
-            audioRef.current.volume = Number(storedVolume);
-            setVolume(volumeValue);
+            //恢复上一次的音量，而不是依赖可能不存在的 localStorage
+            const restore = lastVolumeRef.current || 100;
+            audio.volume = restore / 100;
+            setVolume(restore);
         }
-    }, [audioRef]);
+    }, [audioRef, volume]);
 
     const toggleDrawer = useCallback(() => {
         setOpenDrawer(prev => !prev);
@@ -69,23 +84,27 @@ const PlayerRight = memo(({audioRef}:PlayerRightProps) => {
 
     // 缓存播放列表渲染
     const playListContent = useMemo(() => (
-        playList.map(item => (
-            <PlayListItem
-                key={item.id}
-                item={item}
-                isActive={currentSongId === item.id}
-            />
+        playList?.map((item, index) => (
+            <div key={item.id} onClick={() => handleSelectSong(index)}>
+                <PlayListItem
+                    item={item}
+                    isActive={currentSongId === item.id}
+                />
+            </div>
         ))
-    ), [playList, currentSongId]);
+    ), [playList, currentSongId, handleSelectSong]);
 
-    // 初始化音量
+    // 初始化音量：读取本地存储，并真正应用到 audio 元素
     useEffect(() => {
         const storedVolume = localStorage.getItem("volume");
-        if (storedVolume) {
-            const volumeValue = parseFloat(storedVolume) * 100;
-            setVolume(volumeValue);
+        const volumeValue = storedVolume ? parseFloat(storedVolume) * 100 : 100;
+        const safeVolume = Number.isFinite(volumeValue) ? volumeValue : 100;
+        lastVolumeRef.current = safeVolume || 100;
+        setVolume(safeVolume);
+        if (audioRef.current) {
+            audioRef.current.volume = safeVolume / 100;
         }
-    }, []);
+    }, [audioRef]);
 
     return (
         <div className={'flex w-120px items-center mr-50px'}>
@@ -106,20 +125,50 @@ const PlayerRight = memo(({audioRef}:PlayerRightProps) => {
                 &#xe600;
             </i>
 
-            {volume === 0 ? (
+            {/*
+                静音图标切换的两个坑，都已实测，别凭直觉改。
+
+                坑一：不能"换图标"，要"叠图标"。
+                  两个图标虽然 .anticon 盒子都是 1em（20px），但内部绘制宽度差很多：
+                    有声：喇叭 + 声波弧，合计 19.6px（几乎铺满）
+                    静音：只有喇叭 + 斜杠，13px
+                  直接三元替换会让布局重排，视觉上"跳一下"。
+                  改成两个都挂载、绝对定位重叠，只切 opacity，占位恒定，
+                  顺带得到一个 200ms 的 cross-fade。
+
+                坑二：两个图标的"喇叭本体"不在同一位置（这才是真正看着歪的原因）。
+                  把列像素分段后实测（单位 CSS px，相对 20px 容器左边）：
+                    有声：喇叭主体 [1.20 .. 14.20] 中心 7.70，右边另有声波弧 [16.00 .. 20.70]
+                    静音：喇叭主体 [4.50 .. 17.40] 中心 10.95
+                  有声把喇叭往左推，是为了给右边的声波弧腾地方；静音的喇叭则居中。
+                  两者几何中心相同（都是 10.95），但人眼认的是"喇叭"这个主体，
+                  所以有声状态看起来明显偏左（差 10.95 - 7.70 = 3.25px）。
+
+                  修正：把有声图标整体右移 3.25px，让它的喇叭主体落回静音的位置。
+                  用 transform 而不是 left/margin，位移不参与布局计算，
+                  容器占位依然是 20px，滑轨起点不受影响。
+            */}
+            <span className="relative w-20px h-20px mr-5px inline-block shrink-0">
                 <MutedOutlined
                     onClick={changeMuted}
-                    className={'color-white text-20px mr-5px'}
+                    className={classNames(
+                        '!absolute top-0 left-0 color-white text-20px cursor-pointer transition-opacity duration-200',
+                        volume === 0 ? 'opacity-100 z-1' : 'opacity-0 z-0 pointer-events-none',
+                    )}
                 />
-            ) : (
                 <SoundOutlined
                     onClick={changeMuted}
-                    className={'color-white text-20px mr-5px'}
+                    className={classNames(
+                        '!absolute top-0 left-0 color-white text-20px cursor-pointer transition-opacity duration-200',
+                        // translate-x-3.25px：对齐喇叭主体，见上面"坑二"的测量数据
+                        'translate-x-3.25px',
+                        volume === 0 ? 'opacity-0 z-0 pointer-events-none' : 'opacity-100 z-1',
+                    )}
                 />
-            )}
+            </span>
 
             <Slider
-                className={'w-100px'}
+                className={'w-100px volume-slider'}
                 value={volume}
                 onChange={handleVolumeChange}
             />

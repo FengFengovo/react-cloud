@@ -1,21 +1,13 @@
-import { getTopDetailAPI } from "@/apis/toplist"
 import picImg from "@/assets/default.jpg"
-import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 function RecommendList({ recommend }) {
   const navigate = useNavigate()
-  const [topList, setTopList] = useState([])
-  useEffect(() => {
-    const getTopDetail = async () => {
-      const res = await getTopDetailAPI()
-      setTopList(res.list)
-    }
-    getTopDetail()
-  }, [])
   return (
-    <div className={"h-full w-full flex flex-col items-center justify-center"}>
-      <div className={"flex flex-wrap gap-4"}>
+    <div
+      className={"h-full w-full flex flex-col items-start overflow-y-auto py-4"}
+    >
+      <div className={"flex flex-wrap gap-4 w-full"}>
         <div
           onClick={() => navigate("/dailySongs")}
           className={
@@ -55,31 +47,6 @@ function RecommendList({ recommend }) {
           </div>
         ))}
       </div>
-      {/* <div className=" w-full flex flex-wrap justify-between">
-        {topList.slice(0, 4).map((item) => (
-          <div
-            key={item.id}
-            className="w-[calc(50%-8px)] flex flex-col  my-2 bg-white h-140px rounded-2xl"
-          >
-            <div className="h-50px flex justify-between items-center">
-              <span className="text-5 ml-4">{item.name}</span>
-              <span className="mr-4 text-gray-4">{item.updateFrequency}</span>
-            </div>
-            <div className="ml-4 flex">
-              <img className="h-80px rounded-xl" src={item.coverImgUrl} />
-              <div className="ml-2 flex justify-between  flex-col">
-                {item.tracks.map((item, index) => (
-                  <div key={item.first} className="flex">
-                    <span>{index + 1}</span>
-                    <span className="ml-2">{item.first}</span>
-                    <span className="ml-2">{item.second}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div> */}
     </div>
   )
 }
